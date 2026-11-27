@@ -1,0 +1,1449 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#8bcbd8">
+<title>¿Hay secretos en el mar?</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Caveat:wght@500;600;700&display=swap');
+
+:root {
+  --cream: #fff8ec;
+  --pink: #d995a4;
+  --blue: #5d9eac;
+  --ink: #735d53;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(145deg,#d7edf0,#f8e7e2 65%,#f0d8d0);
+  font-family: 'DM Sans',sans-serif;
+  color: var(--ink);
+}
+
+.game-shell {
+  width: min(1100px,100%);
+  padding: 15px;
+  background: rgba(255,250,242,.93);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 25px;
+  box-shadow: 0 22px 70px rgba(69,112,124,.2);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 5px 14px;
+}
+
+.brand {
+  color: #57838b;
+  font: 600 clamp(17px,3vw,23px) 'Playfair Display',serif;
+}
+
+.sound-button {
+  border: 1px solid #d8e6df;
+  border-radius: 30px;
+  background: #fffaf2;
+  color: #65858a;
+  padding: 10px 14px;
+  font: 600 12px 'DM Sans',sans-serif;
+  cursor: pointer;
+}
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #8bcbd8;
+  box-shadow: 0 5px 20px rgba(63,112,121,.12);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  touch-action: none;
+}
+
+.story-caption {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 25px);
+  padding: 10px 20px;
+  border-radius: 14px;
+  text-align: center;
+  background: rgba(255,250,239,.92);
+  border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 5px 20px rgba(55,95,104,.12);
+  pointer-events: none;
+}
+
+.story-caption strong {
+  display: block;
+  color: #63868a;
+  font: 600 clamp(17px,3vw,24px) 'Playfair Display',serif;
+}
+
+.story-caption span {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #9a8980;
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 5px 3px;
+}
+
+.hint {
+  max-width: 65%;
+  color: #8d897f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3,43px);
+  grid-template-rows: repeat(2,39px);
+  gap: 4px;
+  touch-action: none;
+}
+
+.pad button {
+  border: 1px solid #d8e6df;
+  border-radius: 11px;
+  background: #fffaf2;
+  color: #63858a;
+  font-size: 18px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.pad button:active {
+  background: #d8eee9;
+  transform: scale(.96);
+}
+
+.pad .up { grid-column: 2; grid-row: 1; }
+.pad .left { grid-column: 1; grid-row: 2; }
+.pad .down { grid-column: 2; grid-row: 2; }
+.pad .right { grid-column: 3; grid-row: 2; }
+
+.action-area {
+  min-height: 52px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 5px 2px;
+}
+
+.primary {
+  border: 0;
+  border-radius: 30px;
+  padding: 13px 24px;
+  background: linear-gradient(135deg,#dca3ad,#c98294);
+  color: white;
+  font: 600 14px 'DM Sans',sans-serif;
+  cursor: pointer;
+  box-shadow: 0 6px 17px rgba(190,125,143,.2);
+  transition: transform .2s,box-shadow .2s;
+}
+
+.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 20px rgba(190,125,143,.3);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Carta */
+
+.letter-screen,
+.love-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 17px;
+  background: rgba(43,76,80,.63);
+  backdrop-filter: blur(6px);
+}
+
+.letter-screen.show,
+.love-screen.show {
+  display: flex;
+  animation: fadeIn .6s ease both;
+}
+
+.parchment {
+  position: relative;
+  width: min(100%,700px);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: clamp(25px,5vw,55px);
+  border: 9px double #cdb28a;
+  background:
+    radial-gradient(ellipse at 12% 15%,rgba(176,133,83,.13),transparent 27%),
+    radial-gradient(ellipse at 88% 85%,rgba(176,133,83,.13),transparent 25%),
+    linear-gradient(135deg,#fff5dc,#f4e5c5 48%,#fff4db);
+  color: #725b48;
+  box-shadow: 0 25px 90px rgba(20,35,37,.35);
+  animation: unroll .9s cubic-bezier(.2,.8,.2,1) both;
+  transform-origin: center;
+}
+
+.parchment::before,
+.parchment::after {
+  content: "✦";
+  position: absolute;
+  color: #bd9b6e;
+  font-size: 20px;
+}
+
+.parchment::before {
+  top: 12px;
+  left: 15px;
+}
+
+.parchment::after {
+  bottom: 12px;
+  right: 15px;
+}
+
+.letter-top {
+  margin-bottom: 25px;
+  color: #a48b69;
+  text-align: center;
+  font: 600 13px 'Playfair Display',serif;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.letter-title {
+  margin: 0 0 25px;
+  color: #8d6c56;
+  text-align: center;
+  font: 600 clamp(27px,5vw,38px) 'Playfair Display',serif;
+}
+
+.letter-body {
+  color: #725747;
+  white-space: pre-line;
+  font: 500 clamp(19px,3vw,24px)/1.65 'Caveat',cursive;
+}
+
+.letter-footer {
+  margin-top: 24px;
+  color: #b18c68;
+  text-align: center;
+  font-size: 20px;
+  letter-spacing: 8px;
+}
+
+.letter-actions {
+  margin-top: 27px;
+  text-align: center;
+}
+
+.love-card {
+  width: min(100%,460px);
+  padding: 48px 25px;
+  border: 1px solid white;
+  border-radius: 25px;
+  background: #fff8eb;
+  box-shadow: 0 20px 70px rgba(20,50,55,.25);
+  text-align: center;
+  animation: floatIn .8s ease both;
+}
+
+.little-heart {
+  margin-bottom: 12px;
+  font-size: 35px;
+}
+
+.love-card h2 {
+  margin: 0 0 12px;
+  color: #c78391;
+  font: 600 clamp(38px,8vw,58px) 'Playfair Display',serif;
+}
+
+.love-card p {
+  margin-bottom: 25px;
+  color: #907d70;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes unroll {
+  from { opacity: 0; transform: scaleY(.08) scaleX(.85); }
+  to { opacity: 1; transform: scaleY(1) scaleX(1); }
+}
+
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(25px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media(max-width:600px) {
+  body { padding: 6px; }
+  .game-shell { padding: 8px; border-radius: 17px; }
+  .controls { align-items: center; }
+  .hint { max-width: 55%; font-size: 10px; }
+  .pad {
+    grid-template-columns: repeat(3,37px);
+    grid-template-rows: repeat(2,34px);
+  }
+  .story-caption { top: 8px; padding: 7px 12px; }
+  .story-caption span { font-size: 9px; }
+}
+</style>
+</head>
+
+<body>
+
+<main class="game-shell">
+
+  <div class="topbar">
+    <div class="brand">✧ ¿Hay secretos en el mar?</div>
+    <button class="sound-button" id="soundButton">♫ Activar música</button>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div class="story-caption" id="caption">
+      <strong>¿Hay secretos en el mar?</strong>
+      <span>Un pequeño viaje para encontrar algo especial</span>
+    </div>
+  </div>
+
+  <div class="controls" id="controls">
+    <div class="hint" id="hint">
+      Usa las flechas para navegar.<br>
+      Encuentra la pequeña isla que te espera.
+    </div>
+
+    <div class="pad">
+      <button class="up" data-dir="up" aria-label="Arriba">↑</button>
+      <button class="left" data-dir="left" aria-label="Izquierda">←</button>
+      <button class="down" data-dir="down" aria-label="Abajo">↓</button>
+      <button class="right" data-dir="right" aria-label="Derecha">→</button>
+    </div>
+  </div>
+
+  <div class="action-area">
+    <button class="primary" id="startButton">Comenzar el viaje ✧</button>
+    <button class="primary hidden" id="collectButton">Recoger la botella 🍾</button>
+    <button class="primary hidden" id="leaveButton">Salir de la isla →</button>
+    <button class="primary hidden" id="replayButton">Volver a jugar ♡</button>
+  </div>
+
+</main>
+
+<!-- CARTA -->
+
+<div class="letter-screen" id="letterScreen">
+  <article class="parchment">
+
+    <div class="letter-top">Un mensaje encontrado en el mar</div>
+
+    <h1 class="letter-title">Para mi bonita</h1>
+
+    <div class="letter-body">Si este mensaje llegó hasta tus manos, significa que encontraste algo que alguien dejó en medio del mar, espero te vayan gustando todos estos regalos mi princesa, espero también, algún día podamos estar juntas, en una playa, de verdad, viviendo mil cosas juntas.
+
+También quiero que algún día podamos mirar hacia atrás y reconocer todo lo que fuimos capaces de vivir juntas; Que tengamos recuerdos que hoy ni siquiera podemos imaginar, que podamos reírnos de nuestras primeras conversaciones, recordar nuestros nervios y pensar en lo increíble que fue llegar hasta donde llegamos.
+Si pudiera pedirle algo al futuro, no sería que todo fuera perfecto en realidad, pediría que nunca nos falten las ganas de conocernos de nuevo, de escucharnos y de seguir encontrando motivos para elegirnos.</div>
+
+    <div class="letter-footer">✧ ❀ ✧</div>
+
+    <div class="letter-actions">
+      <button class="primary" id="finishLetter">Terminé de leer ♡</button>
+    </div>
+
+  </article>
+</div>
+
+<!-- MENSAJE FINAL -->
+
+<div class="love-screen" id="loveScreen">
+  <div class="love-card">
+    <div class="little-heart">♡</div>
+    <h2>Te amo</h2>
+    <p>Y hay muchos más secretos en el mar.<br>Pero eso será para otra aventura</p>
+    <button class="primary" id="loveLeave">Salir de la isla →</button>
+  </div>
+</div>
+
+<script>
+/* =========================================
+   CONFIGURACIÓN GENERAL
+========================================= */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const W = 960;
+const H = 540;
+
+const caption = document.getElementById("caption");
+const hint = document.getElementById("hint");
+const controls = document.getElementById("controls");
+
+const startButton = document.getElementById("startButton");
+const collectButton = document.getElementById("collectButton");
+const leaveButton = document.getElementById("leaveButton");
+const replayButton = document.getElementById("replayButton");
+
+const letterScreen = document.getElementById("letterScreen");
+const loveScreen = document.getElementById("loveScreen");
+const soundButton = document.getElementById("soundButton");
+
+let scene = "intro";
+let time = 0;
+let keys = {};
+let touch = {};
+
+let bottleFound = false;
+let gameStarted = false;
+
+let boat = {
+  x: 115,
+  y: 350,
+  speed: 3.2
+};
+
+const islandWidth = 1900;
+const bottleX = 1190;
+const bottleY = 440;
+
+let cameraX = 0;
+
+let player = {
+  x: 110,
+  y: 440,
+  speed: 3.7,
+  facing: 1,
+  walking: false,
+  step: 0
+};
+
+let exitX = 260;
+
+/* =========================================
+   HERRAMIENTAS DE DIBUJO
+========================================= */
+
+function ellipse(x,y,rx,ry,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.fill();
+}
+
+function line(x1,y1,x2,y2,color,width=2) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2,y2);
+  ctx.stroke();
+}
+
+function roundedRect(x,y,w,h,r,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fill();
+}
+
+function drawText(str,x,y,size,color,font="DM Sans",align="center") {
+  ctx.fillStyle = color;
+  ctx.font = `${size}px "${font}"`;
+  ctx.textAlign = align;
+  ctx.fillText(str,x,y);
+}
+
+/* =========================================
+   CIELO Y MAR
+========================================= */
+
+function drawSky() {
+  const gradient = ctx.createLinearGradient(0,0,0,300);
+
+  gradient.addColorStop(0,"#a9d9df");
+  gradient.addColorStop(.65,"#d5e8e2");
+  gradient.addColorStop(1,"#f6e5d6");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,W,H);
+
+  // Sol
+  ellipse(780,105,48,48,"#ffe9b8");
+  ellipse(780,105,59,59,"rgba(255,233,184,.15)");
+
+  // Nubes
+  drawCloud(150+Math.sin(time*.16)*13,100,.95);
+  drawCloud(460+Math.sin(time*.13)*10,150,.7);
+  drawCloud(900+Math.sin(time*.12)*8,185,.65);
+
+  // Gaviotas
+  drawBird(300+Math.sin(time*.8)*5,120);
+  drawBird(325+Math.sin(time*.8)*5,135);
+  drawBird(665+Math.sin(time*.7)*5,95);
+}
+
+function drawCloud(x,y,s=1) {
+  ellipse(x,y,35*s,15*s,"rgba(255,255,255,.78)");
+  ellipse(x-20*s,y+3*s,22*s,13*s,"rgba(255,255,255,.78)");
+  ellipse(x+20*s,y+2*s,24*s,13*s,"rgba(255,255,255,.78)");
+}
+
+function drawBird(x,y) {
+  ctx.strokeStyle="#668c8d";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(x-10,y);
+  ctx.quadraticCurveTo(x-5,y-8,x,y);
+  ctx.quadraticCurveTo(x+5,y-8,x+10,y);
+  ctx.stroke();
+}
+
+function drawWater(offset=0) {
+  const gradient = ctx.createLinearGradient(0,220,0,H);
+  gradient.addColorStop(0,"#81c8d1");
+  gradient.addColorStop(.45,"#55a9b8");
+  gradient.addColorStop(1,"#347f94");
+
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,220,W,H-220);
+
+  // Varias capas de olas
+  for(let row=0;row<7;row++) {
+    const y=245+row*47;
+
+    ctx.beginPath();
+
+    for(let x=-20;x<=W+20;x+=7) {
+      const yy=y+
+        Math.sin((x+offset*(row%2?1:-1))*.019+row)*5+
+        Math.sin(x*.008+time+row)*2;
+
+      if(x===-20) ctx.moveTo(x,yy);
+      else ctx.lineTo(x,yy);
+    }
+
+    ctx.strokeStyle=row%2
+      ? "rgba(255,255,255,.3)"
+      : "rgba(35,116,139,.18)";
+
+    ctx.lineWidth=3;
+    ctx.stroke();
+  }
+
+  // Reflejos
+  for(let i=0;i<22;i++) {
+    const x=(i*57+offset*.45)%(W+30)-15;
+    const y=260+(i*41)%245;
+
+    ellipse(
+      x,y,
+      3+Math.sin(time+i)*1,
+      1.7,
+      "rgba(255,255,255,.36)"
+    );
+  }
+
+  // Burbujas
+  for(let i=0;i<12;i++) {
+    const x=(i*91+time*10)%(W+30);
+    const y=300+((i*67-time*13+1000)%220);
+
+    ctx.strokeStyle="rgba(255,255,255,.45)";
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.arc(x,y,3+(i%3),0,Math.PI*2);
+    ctx.stroke();
+  }
+}
+
+/* =========================================
+   VEGETACIÓN Y DETALLES
+========================================= */
+
+function drawPalm(x,y,s=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(s,s);
+
+  // Tronco curvado
+  ctx.strokeStyle="#987050";
+  ctx.lineWidth=11;
+  ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(0,25);
+  ctx.quadraticCurveTo(9,-23,0,-75);
+  ctx.stroke();
+
+  // Líneas del tronco
+  for(let i=0;i<5;i++) {
+    line(-3,-12-i*12,5,-13-i*12,"#bd936d",2);
+  }
+
+  const sway=Math.sin(time*1.2)*5;
+
+  // Hojas
+  line(0,-73,-42+sway,-101,"#719a77",8);
+  line(0,-73,42+sway,-101,"#719a77",8);
+  line(0,-73,-57+sway,-67,"#8eae83",8);
+  line(0,-73,56+sway,-68,"#8eae83",8);
+  line(0,-73,sway,-118,"#719a77",8);
+  line(0,-73,-24+sway,-116,"#8eae83",7);
+  line(0,-73,25+sway,-116,"#8eae83",7);
+
+  ctx.restore();
+}
+
+function drawFlower(x,y,s=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(s,s);
+
+  const colors=["#e9a8b2","#fff0d5","#e8b8c2","#e9d4a2"];
+  const color=colors[Math.abs(Math.floor(x/30))%colors.length];
+
+  for(let i=0;i<5;i++) {
+    const a=i*Math.PI*2/5;
+    ellipse(Math.cos(a)*5,Math.sin(a)*5,4.5,4,color);
+  }
+
+  ellipse(0,0,2.8,2.8,"#e8c777");
+
+  ctx.restore();
+}
+
+function drawShell(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  ctx.fillStyle="#f5e0c5";
+  ctx.beginPath();
+  ctx.arc(0,0,9,Math.PI,Math.PI*2);
+  ctx.lineTo(9,0);
+  ctx.lineTo(-9,0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle="#c79f85";
+  ctx.lineWidth=1.3;
+
+  for(let i=-1;i<=1;i++) {
+    line(i*4,-7,i*4,0,"#c79f85",1);
+  }
+
+  ctx.restore();
+}
+
+function drawRock(x,y,s=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(s,s);
+
+  ellipse(0,0,17,10,"#b9a38c");
+  ellipse(-4,-4,9,6,"#d4c1a7");
+
+  ctx.restore();
+}
+
+/* =========================================
+   PERSONAJE
+========================================= */
+
+function drawGirl(x,y,scale=1,walking=false,facing=1,step=0) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+
+  if(facing<0) ctx.scale(-1,1);
+
+  const movement=walking?Math.sin(step)*7:0;
+  const leg=walking?Math.sin(step)*11:0;
+
+  // Sombra
+  ellipse(0,5,24,7,"rgba(40,76,69,.19)");
+
+  // Piernas
+  line(-7,-19,-8+leg,3,"#b77f6d",6);
+  line(7,-19,8-leg,3,"#b77f6d",6);
+
+  // Zapatos
+  ellipse(-8+leg,4,6,3,"#fff0db");
+  ellipse(8-leg,4,6,3,"#fff0db");
+
+  // Vestido
+  ctx.fillStyle="#d98f9e";
+  ctx.beginPath();
+  ctx.moveTo(-13,-55);
+  ctx.quadraticCurveTo(0,-48,13,-55);
+  ctx.lineTo(23+movement*.2,-17);
+  ctx.lineTo(-23+movement*.2,-17);
+  ctx.closePath();
+  ctx.fill();
+
+  // Detalle del vestido
+  line(-14,-29,14,-29,"rgba(255,230,220,.5)",2);
+
+  // Brazos
+  line(-12,-48,-18+leg*.3,-28,"#edc2a7",5);
+  line(12,-48,18-leg*.3,-28,"#edc2a7",5);
+
+  // Cabeza
+  ellipse(0,-72,14,16,"#efc5aa");
+
+  // Cabello
+  ellipse(0,-80,18,15,"#60473e");
+  ellipse(-13,-69,5,15,"#60473e");
+  ellipse(13,-69,5,15,"#60473e");
+
+  // Flequillo
+  ellipse(-7,-85,8,6,"#755449");
+  ellipse(5,-86,8,6,"#60473e");
+
+  // Rostro
+  ellipse(5,-71,1.5,2,"#63483e");
+  ellipse(-5,-71,1.5,2,"#63483e");
+  line(-3,-63,3,-63,"#bd8177",1.5);
+
+  // Rubor
+  ellipse(-9,-65,3,2,"rgba(222,142,139,.3)");
+  ellipse(9,-65,3,2,"rgba(222,142,139,.3)");
+
+  ctx.restore();
+}
+
+/* =========================================
+   CANOA
+========================================= */
+
+function drawBoat(x,y,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+
+  // Sombra
+  ellipse(0,26,80,9,"rgba(34,89,103,.23)");
+
+  // Casco
+  ctx.fillStyle="#95654d";
+  ctx.beginPath();
+  ctx.moveTo(-76,0);
+  ctx.quadraticCurveTo(-50,33,0,33);
+  ctx.quadraticCurveTo(52,33,76,0);
+  ctx.quadraticCurveTo(0,13,-76,0);
+  ctx.fill();
+
+  line(-67,2,67,2,"#e4b58d",3);
+  line(-43,14,43,14,"rgba(255,226,188,.55)",2);
+
+  // Asiento
+  roundedRect(-23,-3,46,6,3,"#b68a64");
+
+  // Personaje sentado
+  drawGirl(0,-1,.9,false,1,0);
+
+  // Remo animado
+  ctx.save();
+  ctx.translate(32,-8);
+  ctx.rotate(Math.sin(time*2)*.14-.15);
+
+  line(0,-32,0,36,"#987555",5);
+  ellipse(0,40,6,13,"#c49b73");
+
+  ctx.restore();
+
+  // Reflejo
+  ellipse(-32,25,14,2,"rgba(255,255,255,.3)");
+  ellipse(34,25,14,2,"rgba(255,255,255,.3)");
+
+  ctx.restore();
+}
+
+/* =========================================
+   BOTELLA
+========================================= */
+
+function drawBottle(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(-.13);
+
+  // Sombra
+  ellipse(0,24,27,5,"rgba(70,76,61,.17)");
+
+  // Cristal
+  ctx.fillStyle="rgba(133,185,160,.8)";
+  ctx.strokeStyle="#6e9c8d";
+  ctx.lineWidth=2;
+
+  ctx.beginPath();
+  ctx.roundRect(-14,-15,28,39,10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cuello
+  roundedRect(-6,-28,12,16,3,"#a6c9b1");
+  roundedRect(-8,-33,16,7,2,"#a57b59");
+
+  // Papel
+  line(-8,0,8,0,"#fff1cf",3);
+  line(-7,7,7,7,"#fff1cf",2);
+
+  // Brillo
+  line(-8,-9,-8,5,"rgba(255,255,255,.9)",2);
+
+  // Etiqueta pequeña
+  ellipse(0,14,4,4,"#f4dfb9");
+
+  ctx.restore();
+}
+
+/* =========================================
+   ESCENA 1: MAR
+========================================= */
+
+function drawIntro() {
+  drawSky();
+  drawWater(time*19);
+
+  // Isla al fondo
+  ctx.save();
+  ctx.globalAlpha=.92;
+  drawIslandBackground(820,235,.85);
+  ctx.restore();
+
+  // Bruma
+  ellipse(820,282,130,12,"rgba(255,255,255,.16)");
+
+  // Canoa y movimiento
+  const bob=Math.sin(time*2.4)*4;
+  drawBoat(boat.x,boat.y+bob,1);
+
+  // Estela de la canoa
+  for(let i=0;i<5;i++) {
+    ellipse(
+      boat.x-45-i*17,
+      boat.y+25+i%2*3,
+      7-i*.7,
+      2,
+      "rgba(255,255,255,.5)"
+    );
+  }
+}
+
+function drawIslandBackground(x,y,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+
+  ellipse(0,35,160,45,"#e5c59c");
+  ellipse(0,22,140,35,"#f1d5aa");
+  ellipse(-5,10,120,27,"#a4bd8b");
+
+  drawPalm(-65,-8,.9);
+  drawPalm(72,-12,.8);
+
+  for(let i=0;i<8;i++) {
+    drawFlower(-100+i*28,26+(i%2)*8,.55);
+  }
+
+  ctx.restore();
+}
+
+/* =========================================
+   ESCENA 2: ISLA EXPLORABLE
+========================================= */
+
+function drawBeach() {
+  drawSky();
+
+  // Mar
+  drawWater(time*21);
+
+  // Fondo de vegetación distante
+  ctx.save();
+  ctx.translate(-cameraX*.23,0);
+
+  for(let i=0;i<9;i++) {
+    drawPalm(i*300+100,300,.55);
+  }
+
+  ctx.restore();
+
+  // Escenario principal que sigue a Michelle
+  ctx.save();
+  ctx.translate(-cameraX,0);
+
+  // Costa de la isla
+  ctx.fillStyle="#c8ad89";
+  ctx.beginPath();
+  ctx.moveTo(0,350);
+  ctx.quadraticCurveTo(300,315,600,353);
+  ctx.quadraticCurveTo(1100,320,1500,350);
+  ctx.quadraticCurveTo(1700,335,islandWidth,350);
+  ctx.lineTo(islandWidth,540);
+  ctx.lineTo(0,540);
+  ctx.closePath();
+  ctx.fill();
+
+  // Arena
+  ctx.fillStyle="#f0d5a8";
+  ctx.beginPath();
+  ctx.moveTo(0,365);
+  ctx.quadraticCurveTo(320,333,630,368);
+  ctx.quadraticCurveTo(1100,340,1500,365);
+  ctx.quadraticCurveTo(1700,350,islandWidth,365);
+  ctx.lineTo(islandWidth,540);
+  ctx.lineTo(0,540);
+  ctx.closePath();
+  ctx.fill();
+
+  // Franja de espuma
+  ctx.strokeStyle="rgba(255,255,255,.75)";
+  ctx.lineWidth=5;
+  ctx.beginPath();
+  ctx.moveTo(0,365);
+  ctx.quadraticCurveTo(320,333,630,368);
+  ctx.quadraticCurveTo(1100,340,1500,365);
+  ctx.quadraticCurveTo(1700,350,islandWidth,365);
+  ctx.stroke();
+
+  // Palmeras
+  drawPalm(170,345,1.05);
+  drawPalm(480,355,.8);
+  drawPalm(820,345,1.1);
+  drawPalm(1450,350,1);
+  drawPalm(1740,345,.9);
+
+  // Vegetación pequeña
+  for(let i=0;i<38;i++) {
+    const x=40+i*48;
+    const y=415+(i%4)*23;
+
+    if(i%4===0) {
+      drawFlower(x,y,.7);
+    } else if(i%4===1) {
+      drawShell(x,y);
+    } else if(i%4===2) {
+      drawRock(x,y,.75);
+    } else {
+      ellipse(x,y,7,4,"#8faa78");
+    }
+  }
+
+  // Arbustos
+  for(let i=0;i<7;i++) {
+    const x=300+i*205;
+    ellipse(x,355,35,15,"#7fa47c");
+    ellipse(x+16,350,22,14,"#91b38a");
+  }
+
+  // Botella
+  if(!bottleFound) {
+    drawBottle(bottleX,bottleY);
+
+    // Destellos que la señalan
+    for(let i=0;i<4;i++) {
+      const a=time*2+i*Math.PI/2;
+
+      drawText(
+        "✧",
+        bottleX+Math.cos(a)*35,
+        397+Math.sin(a)*19,
+        16,
+        "rgba(255,255,255,.9)",
+        "serif"
+      );
+    }
+  }
+
+  // Personaje caminando
+  drawGirl(
+    player.x,
+    player.y,
+    1,
+    player.walking,
+    player.facing,
+    player.step
+  );
+
+  ctx.restore();
+
+  // Indicador de proximidad
+  if(!bottleFound && Math.abs(player.x-bottleX)<210) {
+    drawText("✧",W*.5,125,23,"#fff5d9","serif");
+  }
+}
+
+/* =========================================
+   ESCENA 3: SALIDA DE LA ISLA
+========================================= */
+
+function drawExit() {
+  drawSky();
+  drawWater(time*20);
+
+  // Isla que se queda atrás
+  drawIslandBackground(430,260,1.35);
+
+  // Canoa que se aleja
+  const progress=Math.min(1,(exitX-260)/850);
+  const scale=1-progress*.62;
+
+  drawBoat(
+    exitX,
+    355+Math.sin(time*2)*4,
+    scale
+  );
+
+  // Estela
+  for(let i=0;i<8;i++) {
+    ellipse(
+      exitX-48-i*18,
+      380+i%2*4,
+      9-i*.7,
+      2,
+      "rgba(255,255,255,.48)"
+    );
+  }
+
+  if(scene==="done") {
+    drawText("♡",480,220,55,"#fff8e9","serif");
+    drawText("FIN",480,270,25,"#fff8e9","Playfair Display");
+  }
+}
+
+/* =========================================
+   MOVIMIENTO DEL JUEGO
+========================================= */
+
+function update() {
+
+  // MAR
+  if(scene==="intro" && gameStarted) {
+    let dx=0;
+    let dy=0;
+
+    if(keys.ArrowRight||keys.d||touch.right) dx++;
+    if(keys.ArrowLeft||keys.a||touch.left) dx--;
+    if(keys.ArrowUp||keys.w||touch.up) dy--;
+    if(keys.ArrowDown||keys.s||touch.down) dy++;
+
+    if(dx||dy) {
+      const length=Math.hypot(dx,dy);
+
+      boat.x+=dx/length*boat.speed;
+      boat.y+=dy/length*boat.speed;
+    }
+
+    boat.x=Math.max(65,Math.min(735,boat.x));
+    boat.y=Math.max(290,Math.min(420,boat.y));
+
+    if(boat.x>=730) {
+      arriveIsland();
+    }
+  }
+
+  // ISLA
+  if(scene==="island") {
+    let dx=0;
+    let dy=0;
+
+    if(keys.ArrowRight||keys.d||touch.right) dx++;
+    if(keys.ArrowLeft||keys.a||touch.left) dx--;
+    if(keys.ArrowUp||keys.w||touch.up) dy--;
+    if(keys.ArrowDown||keys.s||touch.down) dy++;
+
+    player.walking=dx!==0||dy!==0;
+
+    if(dx||dy) {
+      const length=Math.hypot(dx,dy);
+
+      player.x+=dx/length*player.speed;
+      player.y+=dy/length*player.speed;
+
+      if(dx!==0) {
+        player.facing=dx>0?1:-1;
+      }
+
+      player.step+=.19;
+    }
+
+    player.x=Math.max(55,Math.min(islandWidth-55,player.x));
+    player.y=Math.max(385,Math.min(495,player.y));
+
+    // Cámara lateral
+    cameraX=Math.max(
+      0,
+      Math.min(islandWidth-W,player.x-W*.43)
+    );
+
+    // Recoger botella cuando se encuentra cerca
+    const distance=Math.hypot(
+      player.x-bottleX,
+      (player.y-bottleY)*.8
+    );
+
+    collectButton.classList.toggle(
+      "hidden",
+      distance>85||bottleFound
+    );
+  }
+
+  // SALIDA
+  if(scene==="exit") {
+    exitX+=2.5;
+
+    if(exitX>1120) {
+      scene="done";
+
+      caption.innerHTML=
+        "<strong>El mar ♡</strong><span>Un mensaje que llegó a su destino</span>";
+
+      controls.classList.add("hidden");
+      leaveButton.classList.add("hidden");
+      replayButton.classList.remove("hidden");
+    }
+  }
+}
+
+/* =========================================
+   CAMBIOS DE ESCENA
+========================================= */
+
+function arriveIsland() {
+  scene="island";
+
+  player={
+    x:110,
+    y:440,
+    speed:3.7,
+    facing:1,
+    walking:false,
+    step:0
+  };
+
+  cameraX=0;
+  bottleFound=false;
+
+  caption.innerHTML=
+    "<strong>Una pequeña isla...</strong><span>Explorá la playa y descubrí qué esconde</span>";
+
+  hint.innerHTML=
+    "Caminá por la isla con las flechas.<br>Acercate a la botella para recogerla.";
+
+  controls.classList.remove("hidden");
+  collectButton.classList.add("hidden");
+  leaveButton.classList.add("hidden");
+}
+
+function openBottle() {
+  if(scene!=="island"||bottleFound) return;
+
+  const distance=Math.hypot(
+    player.x-bottleX,
+    (player.y-bottleY)*.8
+  );
+
+  if(distance>85) return;
+
+  bottleFound=true;
+  collectButton.classList.add("hidden");
+  letterScreen.classList.add("show");
+}
+
+function finishLetter() {
+  letterScreen.classList.remove("show");
+  loveScreen.classList.add("show");
+}
+
+function leaveIsland() {
+  loveScreen.classList.remove("show");
+
+  scene="exit";
+  exitX=260;
+
+  caption.innerHTML=
+    "<strong>Y el viaje continúa...</strong><span>Algunos secretos se quedan para siempre</span>";
+
+  controls.classList.add("hidden");
+  collectButton.classList.add("hidden");
+  leaveButton.classList.add("hidden");
+  replayButton.classList.add("hidden");
+}
+
+function resetGame() {
+  scene="intro";
+  time=0;
+
+  boat={x:115,y:350,speed:3.2};
+
+  player={
+    x:110,
+    y:440,
+    speed:3.7,
+    facing:1,
+    walking:false,
+    step:0
+  };
+
+  cameraX=0;
+  exitX=260;
+  bottleFound=false;
+  gameStarted=false;
+
+  caption.innerHTML=
+    "<strong>¿Hay secretos en el mar?</strong><span>Un pequeño viaje para encontrar algo especial</span>";
+
+  hint.innerHTML=
+    "Usa las flechas para navegar.<br>Encuentra la pequeña isla que te espera.";
+
+  controls.classList.remove("hidden");
+  startButton.classList.remove("hidden");
+  collectButton.classList.add("hidden");
+  leaveButton.classList.add("hidden");
+  replayButton.classList.add("hidden");
+
+  letterScreen.classList.remove("show");
+  loveScreen.classList.remove("show");
+}
+
+function startGame() {
+  gameStarted=true;
+  startButton.classList.add("hidden");
+}
+
+/* =========================================
+   TECLADO
+========================================= */
+
+window.addEventListener("keydown",e=>{
+  const movementKeys=[
+    "ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
+    " ","w","a","s","d"
+  ];
+
+  if(movementKeys.includes(e.key)) {
+    e.preventDefault();
+  }
+
+  keys[e.key]=true;
+});
+
+window.addEventListener("keyup",e=>{
+  keys[e.key]=false;
+});
+
+window.addEventListener("blur",()=>{
+  keys={};
+  touch={};
+});
+
+/* =========================================
+   CONTROLES TÁCTILES
+========================================= */
+
+document.querySelectorAll("[data-dir]").forEach(button=>{
+  const dir=button.dataset.dir;
+
+  button.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    touch[dir]=true;
+    button.setPointerCapture(e.pointerId);
+  });
+
+  const release=e=>{
+    e.preventDefault();
+    touch[dir]=false;
+  };
+
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
+});
+
+/* =========================================
+   MÚSICA AMBIENTAL
+========================================= */
+
+let audioContext=null;
+let masterGain=null;
+let musicOn=false;
+let musicTimer=null;
+let noteIndex=0;
+
+const notes=[
+  261.63,329.63,392,329.63,
+  293.66,349.23,392,349.23
+];
+
+function playNote(freq,duration=1.3,volume=.025) {
+  if(!audioContext||!masterGain||!musicOn) return;
+
+  const osc=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+
+  osc.type="sine";
+  osc.frequency.value=freq;
+
+  gain.gain.setValueAtTime(.0001,audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    volume,
+    audioContext.currentTime+.12
+  );
+  gain.gain.exponentialRampToValueAtTime(
+    .0001,
+    audioContext.currentTime+duration
+  );
+
+  osc.connect(gain);
+  gain.connect(masterGain);
+
+  osc.start();
+  osc.stop(audioContext.currentTime+duration+.05);
+}
+
+async function toggleMusic() {
+  if(!musicOn) {
+    try {
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+
+      if(!AudioCtx) {
+        soundButton.textContent="♫ Música no disponible";
+        return;
+      }
+
+      audioContext=audioContext||new AudioCtx();
+      await audioContext.resume();
+
+      masterGain=audioContext.createGain();
+      masterGain.gain.value=.7;
+      masterGain.connect(audioContext.destination);
+
+      musicOn=true;
+      soundButton.textContent="♫ Silenciar música";
+
+      function sequence() {
+        if(!musicOn) return;
+
+        playNote(notes[noteIndex%notes.length],1.3,.025);
+
+        if(noteIndex%4===0) {
+          playNote(notes[(noteIndex+2)%notes.length]/2,1.8,.018);
+        }
+
+        noteIndex++;
+      }
+
+      sequence();
+      musicTimer=setInterval(sequence,1250);
+
+    } catch(error) {
+      soundButton.textContent="♫ No disponible";
+    }
+
+  } else {
+    musicOn=false;
+    clearInterval(musicTimer);
+
+    if(masterGain) {
+      masterGain.gain.setTargetAtTime(
+        0,
+        audioContext.currentTime,
+        .12
+      );
+    }
+
+    soundButton.textContent="♫ Activar música";
+  }
+}
+
+/* =========================================
+   BUCLE PRINCIPAL
+========================================= */
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+
+  if(scene==="intro") drawIntro();
+  if(scene==="island") drawBeach();
+  if(scene==="exit"||scene==="done") drawExit();
+}
+
+function loop() {
+  time+=.016;
+  update();
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+/* =========================================
+   EVENTOS
+========================================= */
+
+startButton.addEventListener("click",startGame);
+collectButton.addEventListener("click",openBottle);
+leaveButton.addEventListener("click",leaveIsland);
+replayButton.addEventListener("click",resetGame);
+
+document.getElementById("finishLetter")
+  .addEventListener("click",finishLetter);
+
+document.getElementById("loveLeave")
+  .addEventListener("click",leaveIsland);
+
+soundButton.addEventListener("click",toggleMusic);
+
+// Inicio
+loop();
+
+</script>
+
+</body>
+</html>
